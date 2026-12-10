@@ -15,6 +15,8 @@ export const formatNaira = (amount) => {
 
 export const siteConfig = {
   name: 'Emahlen Suites',
+  // Canonical production origin. Override with VITE_SITE_URL at build time if the domain changes.
+  url: 'https://emahlensuites.com',
   tagline: 'Timeless Luxury & Regal Comfort in the Heart of Awka',
   address:
     'Off Kwata Junction, before Solution Fun City, along the Enugu-Onitsha Expressway (near the Kwata Junction flyover), Awka, Anambra State, Nigeria',
@@ -30,6 +32,10 @@ export const siteConfig = {
   accountNumber: '1234567890',
   instagram: 'https://www.instagram.com/emahlensuitesawka/',
   facebook: 'https://www.facebook.com/p/Emahlensuitesawka-61560760221244/',
+  developer: {
+    name: 'AnsTech',
+    url: 'https://anstech.vercel.app',
+  },
   logoUrl: 'https://i.ibb.co/1GHhnmH9/Logo-1.jpg',
   heroImageUrl: 'https://i.ibb.co/rfTwqBrP/HOTEL-BUILDIMG-1.jpg',
   videoTourUrl: 'https://vimeo.com/1241206111',

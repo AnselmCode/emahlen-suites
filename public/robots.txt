@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /admin/login
+
+# Public pages
+Allow: /rooms
+Allow: /gallery
+Allow: /services
+Allow: /contact
+Allow: /book
+Allow: /reservation
+
+Sitemap: https://emahlensuites.com/sitemap.xml

@@ -51,127 +51,13 @@ export interface HotelSettings {
 const STORAGE_KEYS = {
   AUTH: 'emahlen_admin_auth',
   ROOMS: 'emahlen_rooms_data_v3',
-  RESERVATIONS: 'emahlen_reservations_v2',
-  INQUIRIES: 'emahlen_inquiries_v2',
+  RESERVATIONS: 'emahlen_reservations_v3',
+  INQUIRIES: 'emahlen_inquiries_v3',
   SETTINGS: 'emahlen_settings_v3',
 };
 
-// Seed initial realistic reservations
-const SEED_RESERVATIONS: Reservation[] = [
-  {
-    code: 'ES-AWK-892104',
-    guestName: 'Chief Emeka Okonkwo',
-    guestPhone: '+234 803 456 7890',
-    guestEmail: 'emeka.okonkwo@business.ng',
-    roomId: 'apartment',
-    roomName: 'Presidential Luxury Apartment',
-    category: 'Luxury',
-    checkIn: '2026-10-29',
-    checkOut: '2026-11-02',
-    nights: 4,
-    guests: 2,
-    totalAmount: 600000,
-    status: 'Checked In',
-    paymentMethod: 'Bank Transfer',
-    specialRequests: 'VIP Airport transfer and late dining arrangement',
-    createdAt: '2026-10-28 10:15',
-  },
-  {
-    code: 'ES-AWK-716429',
-    guestName: 'Barrister Amaka Adeleke',
-    guestPhone: '+234 814 112 3344',
-    guestEmail: 'amaka.adeleke@legal.com',
-    roomId: 'double-suite',
-    roomName: 'Executive Double Suite',
-    category: 'Luxury',
-    checkIn: '2026-10-30',
-    checkOut: '2026-11-01',
-    nights: 2,
-    guests: 2,
-    totalAmount: 160000,
-    status: 'Confirmed',
-    paymentMethod: 'Pay at Front Desk',
-    specialRequests: 'Quiet high floor facing Solution Fun City view',
-    createdAt: '2026-10-29 08:30',
-  },
-  {
-    code: 'ES-AWK-543189',
-    guestName: 'Engr. Ifeanyi Okafor',
-    guestPhone: '+234 703 987 6543',
-    guestEmail: 'ifeanyi.eng@outlook.com',
-    roomId: 'mini-suite',
-    roomName: 'Signature Mini Suite',
-    category: 'Business',
-    checkIn: '2026-10-31',
-    checkOut: '2026-11-03',
-    nights: 3,
-    guests: 1,
-    totalAmount: 165000,
-    status: 'Confirmed',
-    paymentMethod: 'Bank Transfer',
-    specialRequests: 'High-speed internet for boardroom conference preparation',
-    createdAt: '2026-10-29 11:45',
-  },
-  {
-    code: 'ES-AWK-392817',
-    guestName: 'Dr. Chidinma Eze',
-    guestPhone: '+234 802 334 5566',
-    guestEmail: 'dr.chidinma@medhealth.ng',
-    roomId: 'deluxe-room',
-    roomName: 'Deluxe Executive Room',
-    category: 'Business',
-    checkIn: '2026-10-28',
-    checkOut: '2026-10-30',
-    nights: 2,
-    guests: 1,
-    totalAmount: 90000,
-    status: 'Checked Out',
-    paymentMethod: 'POS Card',
-    specialRequests: 'Extra bath amenities & morning call',
-    createdAt: '2026-10-27 14:20',
-  },
-  {
-    code: 'ES-AWK-210495',
-    guestName: 'Mr. Kenneth Nnamdi',
-    guestPhone: '+234 816 778 9900',
-    guestEmail: 'kenneth.nnamdi@gmail.com',
-    roomId: 'standard-room',
-    roomName: 'Classic Standard Room',
-    category: 'Budget',
-    checkIn: '2026-11-01',
-    checkOut: '2026-11-03',
-    nights: 2,
-    guests: 1,
-    totalAmount: 70000,
-    status: 'Pending',
-    paymentMethod: 'Pay at Front Desk',
-    specialRequests: 'Late arrival around 8:00 PM',
-    createdAt: '2026-10-29 13:10',
-  },
-];
-
-const SEED_INQUIRIES: InquiryMessage[] = [
-  {
-    id: 'inq-1',
-    name: 'Somtochukwu Nwosu',
-    phone: '+234 803 123 4567',
-    email: 'somto.nwosu@gmail.com',
-    subject: 'Executive Boardroom & Catering Booking',
-    message: 'Good day. We are hosting a high-level delegate meeting for 15 persons next weekend and would like pricing for meeting room facilities and lunch catering.',
-    date: '2026-10-29 09:20',
-    read: false,
-  },
-  {
-    id: 'inq-2',
-    name: 'Lady Vivian Obi',
-    phone: '+234 814 998 8776',
-    email: 'vivian.obi@yahoo.com',
-    subject: 'Poolside Cabana Birthday Gathering',
-    message: 'Hello Emahlen Suites, I would like to reserve 3 poolside cabanas and cocktail service for an intimate birthday dinner for 12 guests.',
-    date: '2026-10-28 16:40',
-    read: true,
-  },
-];
+// This is a new site: no demo reservations or inquiries are seeded.
+// The admin dashboard starts completely empty.
 
 // 1. Authentication helpers
 const ADMIN_EMAIL_HASH = '4c2510fe53fc502c50124a6b6d7fa108377cbea48845b4c0dc13da54c3329858';
@@ -197,10 +83,27 @@ const hashValueSync = (value: string): string => {
   return (hash >>> 0).toString(16).padStart(8, '0');
 };
 
+// Admin sessions expire automatically to limit the impact of a shared/stolen device.
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
+
 export const checkAdminAuth = (): boolean => {
   try {
     const auth = localStorage.getItem(STORAGE_KEYS.AUTH);
-    return auth === 'true';
+    if (!auth) return false;
+
+    // Migrate the legacy boolean session to an expiring session.
+    if (auth === 'true') {
+      localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ exp: Date.now() + SESSION_TTL_MS }));
+      return true;
+    }
+
+    const parsed = JSON.parse(auth) as { exp?: number };
+    if (typeof parsed?.exp === 'number' && parsed.exp > Date.now()) {
+      return true;
+    }
+
+    localStorage.removeItem(STORAGE_KEYS.AUTH);
+    return false;
   } catch {
     return false;
   }
@@ -238,7 +141,10 @@ export const loginAdmin = async (email: string, pass: string): Promise<boolean> 
   }
 
   try {
-    localStorage.setItem(STORAGE_KEYS.AUTH, 'true');
+    localStorage.setItem(
+      STORAGE_KEYS.AUTH,
+      JSON.stringify({ exp: Date.now() + SESSION_TTL_MS })
+    );
   } catch {
     // ignore
   }
@@ -300,15 +206,16 @@ export const updateRoomRate = (roomId: string, newRate: number): RoomData[] => {
 // 3. Reservations helpers
 export const getStoredReservations = (): Reservation[] => {
   try {
+    // Drop any legacy demo data from earlier builds.
+    localStorage.removeItem('emahlen_reservations_v2');
+
     const data = localStorage.getItem(STORAGE_KEYS.RESERVATIONS);
-    if (data) {
-      return JSON.parse(data);
-    }
-    // Seed if empty
-    localStorage.setItem(STORAGE_KEYS.RESERVATIONS, JSON.stringify(SEED_RESERVATIONS));
-    return SEED_RESERVATIONS;
+    if (!data) return [];
+
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return SEED_RESERVATIONS;
+    return [];
   }
 };
 
@@ -350,14 +257,16 @@ export const deleteReservation = (code: string): Reservation[] => {
 // 4. Inquiries helpers
 export const getStoredInquiries = (): InquiryMessage[] => {
   try {
+    // Drop any legacy demo data from earlier builds.
+    localStorage.removeItem('emahlen_inquiries_v2');
+
     const data = localStorage.getItem(STORAGE_KEYS.INQUIRIES);
-    if (data) {
-      return JSON.parse(data);
-    }
-    localStorage.setItem(STORAGE_KEYS.INQUIRIES, JSON.stringify(SEED_INQUIRIES));
-    return SEED_INQUIRIES;
+    if (!data) return [];
+
+    const parsed = JSON.parse(data);
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return SEED_INQUIRIES;
+    return [];
   }
 };
 

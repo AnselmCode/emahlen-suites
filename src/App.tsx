@@ -55,7 +55,7 @@ export default function App() {
       <ErrorBoundary>
         <Suspense fallback={<div className="min-h-screen bg-[#02131A]" />}>
           <Routes>
-            {/* Staff Login */}
+            {/* Admin Access */}
             <Route path="/admin/login" element={<AdminLoginPage />} />
 
             {/* Protected Executive Admin & Control Panel */}

@@ -48,6 +48,23 @@ export const RoomDetailPage: React.FC = () => {
       <SEO
         title={`${room.name} - ${room.category}`}
         description={`${room.name} at Emahlen Suites, Awka: ${room.shortDescription}`}
+        image={room.images[0]}
+        type="product"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: `${room.name} - Emahlen Suites Awka`,
+          description: room.shortDescription,
+          image: room.images,
+          brand: { '@type': 'Brand', name: 'Emahlen Suites' },
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'NGN',
+            price: room.pricePerNight,
+            availability: 'https://schema.org/InStock',
+            url: `${siteConfig.url}/rooms/${room.id}`,
+          },
+        }}
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

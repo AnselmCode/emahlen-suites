@@ -142,6 +142,23 @@ export const BookingPage: React.FC = () => {
     });
   };
 
+  // Escapes guest-supplied values before they are written into the print window (prevents XSS)
+  const escapeHtml = (value: unknown): string =>
+    String(value ?? '').replace(/[&<>"']/g, (char) => {
+      switch (char) {
+        case '&':
+          return '&amp;';
+        case '<':
+          return '&lt;';
+        case '>':
+          return '&gt;';
+        case '"':
+          return '&quot;';
+        default:
+          return '&#39;';
+      }
+    });
+
   const handlePrintReceipt = () => {
     const printWindow = window.open('', '_blank', 'width=800,height=900');
     if (!printWindow) return;
@@ -153,7 +170,7 @@ export const BookingPage: React.FC = () => {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Reservation Receipt - ${confirmationCode} - Emahlen Suites</title>
+  <title>Reservation Receipt - ${escapeHtml(confirmationCode)} - Emahlen Suites</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 28px; color: #111; line-height: 1.5; background: #fff; }
     .box { max-width: 680px; margin: 0 auto; border: 2px solid #D4AF37; padding: 28px; border-radius: 12px; }
@@ -175,13 +192,13 @@ export const BookingPage: React.FC = () => {
     <div class="header">
       <div class="title">EMAHLEN SUITES</div>
       <div class="sub">Awka · Anambra State · Nigeria</div>
-      <div class="ref-badge">RESERVATION REF: ${confirmationCode}</div>
+      <div class="ref-badge">RESERVATION REF: ${escapeHtml(confirmationCode)}</div>
     </div>
     <div class="grid">
-      <div><strong>Guest Name:</strong> ${guestName || 'Valued Guest'}</div>
-      <div><strong>Guest Phone:</strong> ${guestPhone || 'On File'}</div>
-      <div><strong>Email:</strong> ${guestEmail || 'On File'}</div>
-      <div><strong>Stay Dates:</strong> ${checkIn} to ${checkOut} (${calculatedNights} nights)</div>
+      <div><strong>Guest Name:</strong> ${escapeHtml(guestName || 'Valued Guest')}</div>
+      <div><strong>Guest Phone:</strong> ${escapeHtml(guestPhone || 'On File')}</div>
+      <div><strong>Email:</strong> ${escapeHtml(guestEmail || 'On File')}</div>
+      <div><strong>Stay Dates:</strong> ${escapeHtml(checkIn)} to ${escapeHtml(checkOut)} (${calculatedNights} nights)</div>
     </div>
     <table>
       <thead>
@@ -194,8 +211,8 @@ export const BookingPage: React.FC = () => {
       <tbody>
         <tr>
           <td>
-            <strong>${selectedRoom?.name || 'Selected Room'}</strong><br />
-            <small style="color: #666;">${selectedRoom?.category || ''} • ${guests || 1} Guest(s)</small>
+            <strong>${escapeHtml(selectedRoom?.name || 'Selected Room')}</strong><br />
+            <small style="color: #666;">${escapeHtml(selectedRoom?.category || '')} • ${guests || 1} Guest(s)</small>
           </td>
           <td>NGN ${(nightlyRate).toLocaleString('en-US')}</td>
           <td style="text-align:right; font-weight:bold; color: #b8860b;">NGN ${(totalAmount).toLocaleString('en-US')}</td>
@@ -205,7 +222,7 @@ export const BookingPage: React.FC = () => {
 
     <div class="payment-box">
       <div><strong>PAYMENT DETAILS:</strong></div>
-      <div style="margin-top: 6px;">Payment Method: <strong>${paymentMethod}</strong></div>
+      <div style="margin-top: 6px;">Payment Method: <strong>${escapeHtml(paymentMethod)}</strong></div>
       <div style="margin-top: 4px;">Status: <strong>${isPaystack ? 'PAID IN FULL (Via PayStack)' : isBankTransfer ? 'PAYMENT PENDING BANK TRANSFER' : 'PAYMENT DUE AT FRONT DESK'}</strong></div>
       <div style="margin-top: 8px; border-top: 1px solid #eee; padding-top: 8px;">
         ${isPaystack ? `
@@ -218,17 +235,16 @@ export const BookingPage: React.FC = () => {
       </div>
       ${isBankTransfer ? `
         <div style="margin-top: 10px; padding: 10px; background: #fff; border: 1px dashed #D4AF37; border-radius: 6px;">
-          <strong>Hotel Settlement Bank:</strong> ${hotelSettings.bankName} | <strong>Account Name:</strong> ${hotelSettings.accountName} | <strong>Account Number:</strong> ${hotelSettings.accountNumber}
+          <strong>Hotel Settlement Bank:</strong> ${escapeHtml(hotelSettings.bankName)} | <strong>Account Name:</strong> ${escapeHtml(hotelSettings.accountName)} | <strong>Account Number:</strong> ${escapeHtml(hotelSettings.accountNumber)}
         </div>
       ` : ''}
     </div>
 
     <div class="footer-note">
       Off Kwata Junction, before Solution Fun City, along Enugu-Onitsha Expressway, Awka, Anambra State.<br />
-      Front Desk: ${siteConfig.phones.join(' / ')} | Email: ${siteConfig.email}
+      Front Desk: ${escapeHtml(siteConfig.phones.join(' / '))} | Email: ${escapeHtml(siteConfig.email)}
     </div>
   </div>
-  <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`;
 
@@ -236,6 +252,10 @@ export const BookingPage: React.FC = () => {
       printWindow.document.open();
       printWindow.document.write(receiptHtml);
       printWindow.document.close();
+      window.setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 300);
     } catch {
       window.print();
     }

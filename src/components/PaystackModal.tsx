@@ -289,7 +289,7 @@ export const PaystackModal: React.FC<PaystackModalProps> = ({
                   </div>
 
                   <div className="bg-sky-50 border border-sky-200 rounded-lg p-2.5 flex items-center justify-between text-xs text-sky-900">
-                    <span className="text-[11px]">Demo Mode: You can click Pay directly to test.</span>
+                    <span className="text-[11px]">Demo Mode: Do not enter real card details. Click Pay to simulate.</span>
                     <button
                       type="button"
                       onClick={() => {

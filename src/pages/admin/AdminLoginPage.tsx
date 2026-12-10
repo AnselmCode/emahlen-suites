@@ -5,6 +5,7 @@ import { checkAdminAuth, loginAdmin } from '../../services/adminStore.js';
 import { siteConfig } from '../../data/mockData.js';
 import { AdminFooter } from '../../components/AdminFooter.js';
 import { SafeImage } from '../../components/SafeImage.js';
+import { SEO } from '../../components/SEO.js';
 
 export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -39,6 +40,7 @@ export const AdminLoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#02131A] flex flex-col justify-between">
+      <SEO title="Control Panel" description="Emahlen Suites authorized access." noindex />
       <div className="flex-1 flex items-center justify-center p-4 py-12">
         <div className="w-full max-w-md bg-[#04202B] border-2 border-[#D4AF37]/50 rounded-2xl p-6 sm:p-8 shadow-2xl relative text-[#F5F1E6]">
           <div className="flex flex-col items-center text-center mb-6">
@@ -55,7 +57,7 @@ export const AdminLoginPage: React.FC = () => {
               Emahlen Suites
             </h1>
             <p className="text-xs uppercase tracking-[0.25em] text-[#D4AF37] font-medium mt-1">
-              Staff Login & Control Panel
+              Authorized Access Only
             </p>
           </div>
 

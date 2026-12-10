@@ -211,17 +211,18 @@ export const Footer: React.FC = () => {
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F5F1E6]/70">
           <div className="text-center sm:text-left w-full sm:w-auto leading-relaxed">
             <span>© {currentYear} {siteConfig.name}. All rights reserved. Awka, Anambra State, Nigeria.</span>
-            <Link
-              to="/admin/login"
-              className="ml-2 inline-flex items-center min-h-11 py-2 text-[#D4AF37]/60 hover:text-[#D4AF37] transition-colors underline decoration-[#50411E] text-[11px]"
-              title="Hotel Staff Login & Admin Management Console"
-            >
-              Staff Login
-            </Link>
           </div>
 
-          <div className="text-[11px] text-[#D4AF37]/80 uppercase tracking-widest font-medium text-center sm:text-right w-full sm:w-auto">
-            Royal Splendor & Unmatched Hospitality
+          <div className="text-[11px] text-[#D4AF37]/80 tracking-widest font-medium text-center sm:text-right w-full sm:w-auto">
+            Designed by{' '}
+            <a
+              href={siteConfig.developer.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#D4AF37] hover:underline transition-colors"
+            >
+              {siteConfig.developer.name}
+            </a>
           </div>
         </div>
       </div>

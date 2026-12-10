@@ -51,6 +51,7 @@ import { RoomData } from '../components/RoomCard.js';
 import { ServiceCard } from '../components/ServiceCard.js';
 import { AdminFooter } from '../components/AdminFooter.js';
 import { SafeImage } from '../components/SafeImage.js';
+import { SEO } from '../components/SEO.js';
 import { generatePdfReceipt } from '../utils/generatePdfReceipt.js';
 
 export type AdminSection =
@@ -374,13 +375,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ section }) => {
       Telephone: ${escapeHtml(settings.phones.join(' / '))}
     </div>
   </div>
-  <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`;
 
     printWindow.document.open();
     printWindow.document.write(receiptHtml);
     printWindow.document.close();
+    window.setTimeout(() => {
+      printWindow.focus();
+      printWindow.print();
+    }, 300);
   };
 
   const navItems: Array<{
@@ -411,6 +415,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ section }) => {
 
   return (
     <div className="min-h-screen bg-[#02131A] text-[#F5F1E6] flex flex-col">
+      <SEO title="Staff Control Console" description="Emahlen Suites staff control console." noindex />
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-[#D4AF37] text-[#02131A] px-4 py-3 rounded-xl shadow-2xl font-semibold text-xs sm:text-sm flex items-center gap-2 animate-in slide-in-from-bottom duration-200">

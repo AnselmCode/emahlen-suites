@@ -9,6 +9,7 @@ export const NotFoundPage: React.FC = () => {
       <SEO
         title="Page Not Found"
         description="The page you are looking for could not be found at Emahlen Suites, Awka."
+        noindex
       />
 
       <div className="max-w-xl w-full text-center bg-[#04202B] border-2 border-[#D4AF37]/60 rounded-2xl p-8 sm:p-12 shadow-2xl">
