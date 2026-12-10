@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
-import { checkAdminAuth, loginAdmin } from '../../services/adminStore.js';
+import { onAuthStateChanged } from 'firebase/auth';
+import { loginAdmin } from '../../services/adminStore.js';
+import { auth } from '../../services/firebase.js';
 import { siteConfig } from '../../data/mockData.js';
 import { AdminFooter } from '../../components/AdminFooter.js';
 import { SafeImage } from '../../components/SafeImage.js';
@@ -19,7 +21,14 @@ export const AdminLoginPage: React.FC = () => {
   const redirectTo =
     (location.state as { from?: string } | null)?.from || '/admin/dashboard';
 
-  if (checkAdminAuth()) {
+  const [isAuthed, setIsAuthed] = useState<boolean>(() => Boolean(auth?.currentUser));
+
+  useEffect(() => {
+    if (!auth) return;
+    return onAuthStateChanged(auth, (user) => setIsAuthed(Boolean(user)));
+  }, []);
+
+  if (isAuthed) {
     return <Navigate to={redirectTo} replace />;
   }
 

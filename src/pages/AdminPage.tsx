@@ -142,11 +142,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ section }) => {
     window.addEventListener('emahlen_reservations_updated', handleSync);
     window.addEventListener('emahlen_rooms_updated', handleSync);
     window.addEventListener('emahlen_settings_updated', handleSync);
+    window.addEventListener('emahlen_inquiries_updated', handleSync);
 
     return () => {
       window.removeEventListener('emahlen_reservations_updated', handleSync);
       window.removeEventListener('emahlen_rooms_updated', handleSync);
       window.removeEventListener('emahlen_settings_updated', handleSync);
+      window.removeEventListener('emahlen_inquiries_updated', handleSync);
     };
   }, []);
 

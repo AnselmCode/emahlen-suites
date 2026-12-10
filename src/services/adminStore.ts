@@ -3,8 +3,19 @@
  * Handles authentication, reservations, live room rates, and hotel settings.
  */
 
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { rooms as initialRooms, siteConfig as initialSiteConfig } from '../data/mockData.js';
 import { RoomData } from '../components/RoomCard.js';
+import { auth } from './firebase.js';
+import {
+  pushRoom,
+  pushSettings,
+  pushReservation,
+  pushReservationStatus,
+  deleteReservationDoc,
+  pushInquiry,
+  stopAdminSync,
+} from './firebaseSync.js';
 
 export interface Reservation {
   code: string;
@@ -59,104 +70,37 @@ const STORAGE_KEYS = {
 // This is a new site: no demo reservations or inquiries are seeded.
 // The admin dashboard starts completely empty.
 
-// 1. Authentication helpers
-const ADMIN_EMAIL_HASH = '4c2510fe53fc502c50124a6b6d7fa108377cbea48845b4c0dc13da54c3329858';
-const ADMIN_PASSWORD_HASH = '707f73ec962127b8dc65f591975ff3922896ab76cd1e2fd75ebf2d4657b1225e';
-const FALLBACK_EMAIL_HASH = '198e9df7';
-const FALLBACK_PASSWORD_HASH = '82aa0cb5';
-
+// 1. Authentication helpers (Firebase Auth)
 export const ADMIN_DISPLAY_EMAIL = import.meta.env.VITE_ADMIN_EMAIL?.trim() || 'Hotel Administrator';
 
-const hashValue = async (value: string): Promise<string> => {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-};
-
-const hashValueSync = (value: string): string => {
-  let hash = 2166136261;
-  for (let index = 0; index < value.length; index += 1) {
-    hash ^= value.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return (hash >>> 0).toString(16).padStart(8, '0');
-};
-
-// Admin sessions expire automatically to limit the impact of a shared/stolen device.
-const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
-
-export const checkAdminAuth = (): boolean => {
-  try {
-    const auth = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (!auth) return false;
-
-    // Migrate the legacy boolean session to an expiring session.
-    if (auth === 'true') {
-      localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ exp: Date.now() + SESSION_TTL_MS }));
-      return true;
-    }
-
-    const parsed = JSON.parse(auth) as { exp?: number };
-    if (typeof parsed?.exp === 'number' && parsed.exp > Date.now()) {
-      return true;
-    }
-
-    localStorage.removeItem(STORAGE_KEYS.AUTH);
-    return false;
-  } catch {
-    return false;
-  }
-};
+/** Synchronous best-effort check. Prefer onAuthStateChanged for guards. */
+export const checkAdminAuth = (): boolean => Boolean(auth?.currentUser);
 
 export const loginAdmin = async (email: string, pass: string): Promise<boolean> => {
-  const normalizedEmail = email.trim().toLowerCase();
-  const configuredEmail = import.meta.env.VITE_ADMIN_EMAIL?.trim().toLowerCase();
-  const configuredPassword = import.meta.env.VITE_ADMIN_PASSWORD;
-
-  let isValid = false;
-
-  if (configuredEmail && configuredPassword) {
-    isValid = normalizedEmail === configuredEmail && pass === configuredPassword;
-  } else if (typeof crypto !== 'undefined' && crypto.subtle) {
-    try {
-      const [emailHash, passwordHash] = await Promise.all([
-        hashValue(normalizedEmail),
-        hashValue(pass),
-      ]);
-      isValid = emailHash === ADMIN_EMAIL_HASH && passwordHash === ADMIN_PASSWORD_HASH;
-    } catch {
-      isValid =
-        hashValueSync(normalizedEmail) === FALLBACK_EMAIL_HASH &&
-        hashValueSync(pass) === FALLBACK_PASSWORD_HASH;
-    }
-  } else {
-    isValid =
-      hashValueSync(normalizedEmail) === FALLBACK_EMAIL_HASH &&
-      hashValueSync(pass) === FALLBACK_PASSWORD_HASH;
-  }
-
-  if (!isValid) {
+  if (!auth) {
+    console.warn('[Firebase] Auth is not configured. Check your VITE_FIREBASE_* variables.');
     return false;
   }
 
   try {
-    localStorage.setItem(
-      STORAGE_KEYS.AUTH,
-      JSON.stringify({ exp: Date.now() + SESSION_TTL_MS })
-    );
-  } catch {
-    // ignore
+    await signInWithEmailAndPassword(auth, email.trim(), pass);
+    return true;
+  } catch (error) {
+    console.warn('[Firebase] Sign-in failed:', (error as { code?: string })?.code ?? error);
+    return false;
   }
-  return true;
 };
 
 export const logoutAdmin = (): void => {
+  stopAdminSync();
   try {
-    localStorage.removeItem(STORAGE_KEYS.AUTH);
+    localStorage.removeItem(STORAGE_KEYS.RESERVATIONS);
+    localStorage.removeItem(STORAGE_KEYS.INQUIRIES);
   } catch {
     // ignore
   }
+  if (!auth) return;
+  void signOut(auth).catch((error) => console.warn('[Firebase] Sign-out failed:', error));
 };
 
 // 2. Rooms helpers
@@ -194,6 +138,7 @@ export const saveRooms = (rooms: RoomData[]): void => {
   } catch {
     // ignore
   }
+  rooms.forEach((room) => pushRoom(room));
 };
 
 export const updateRoomRate = (roomId: string, newRate: number): RoomData[] => {
@@ -228,6 +173,7 @@ export const saveReservation = (reservation: Reservation): void => {
   } catch {
     // ignore
   }
+  pushReservation(reservation);
 };
 
 export const updateReservationStatus = (code: string, newStatus: Reservation['status']): Reservation[] => {
@@ -239,6 +185,7 @@ export const updateReservationStatus = (code: string, newStatus: Reservation['st
   } catch {
     // ignore
   }
+  pushReservationStatus(code, newStatus);
   return updated;
 };
 
@@ -251,6 +198,7 @@ export const deleteReservation = (code: string): Reservation[] => {
   } catch {
     // ignore
   }
+  deleteReservationDoc(code);
   return updated;
 };
 
@@ -281,6 +229,7 @@ export const saveInquiry = (inquiry: Omit<InquiryMessage, 'id' | 'date' | 'read'
     };
     const updated = [newInquiry, ...current];
     localStorage.setItem(STORAGE_KEYS.INQUIRIES, JSON.stringify(updated));
+    pushInquiry(newInquiry);
   } catch {
     // ignore
   }
@@ -318,6 +267,7 @@ export const saveSettings = (settings: HotelSettings): void => {
   } catch {
     // ignore
   }
+  pushSettings(settings);
 };
 
 // -------------------------------------------------------------
